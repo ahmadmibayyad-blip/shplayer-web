@@ -56,7 +56,7 @@ export default function TermsCondition() {
         <main class={`${styles.content}`}>
           <div dangerouslySetInnerHTML={{ __html: editorHtml }} />
         </main>
-        <FloatingWhatsApp phoneNumber="+918904009505"
+        <FloatingWhatsApp phoneNumber="+963962832182"
           accountName="WishTV"
           avatar={whatsapp}
           statusMessage="Typically replies within 1 hour"

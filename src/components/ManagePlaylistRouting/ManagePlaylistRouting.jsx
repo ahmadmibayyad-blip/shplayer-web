@@ -26,7 +26,7 @@ function ManagePlaylistRouting() {
 
   return (
     <div className="min-h-screen bg-white">
-      <FloatingWhatsApp phoneNumber="+918904009505"
+      <FloatingWhatsApp phoneNumber="+963962832182"
         accountName="SH Player Support"
         avatar={whatsapp}
         statusMessage="Typically replies within 1 hour"
