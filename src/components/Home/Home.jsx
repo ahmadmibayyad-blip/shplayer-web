@@ -36,7 +36,7 @@ export default function Home() {
   const queryMac = query.get('macAddress');
   const queryKey = query.get('deviceKey');
 
-  const [macAddress, setMacAddress] = useState(queryMac ? queryMac.toLowerCase() : '');
+  const [macAddress, setMacAddress] = useState(queryMac || '');
   const [deviceKey, setDeviceKey] = useState(queryKey || '');
   const [isLoader, setIsLoader] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
@@ -68,12 +68,12 @@ export default function Home() {
       const response = await fetch('https://shplayer.onrender.com/user/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ macAddress: macAddress.toLowerCase(), deviceKey, ...(captchaToken && { captchaToken }) }),
+        body: JSON.stringify({ macAddress, deviceKey, ...(captchaToken && { captchaToken }) }),
       });
       const data = await response.json();
       if (response.status === 200) {
         localStorage.setItem('authToken', data.token);
-        localStorage.setItem('macAddress', macAddress.toLowerCase());
+        localStorage.setItem('macAddress', macAddress);
         toast.success(data.message, { theme: 'dark' });
         setTimeout(() => window.location.reload(), 1000);
       } else {

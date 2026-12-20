@@ -14,9 +14,10 @@ import { useLang } from '../../hooks/useLang';
  */
 const TURNSTILE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I lookalikes
-const W = 180, H = 56;
+const CODE_LENGTH = 2; // number of characters the user has to type
+const W = 120, H = 56;
 
-function randomCode(len = 5) {
+function randomCode(len = CODE_LENGTH) {
   const buf = new Uint32Array(len);
   crypto.getRandomValues(buf);
   return Array.from(buf, (n) => CHARS[n % CHARS.length]).join('');
@@ -45,12 +46,12 @@ function drawCode(canvas, code) {
     ctx.bezierCurveTo(rand(40, 80), rand(0, H), rand(100, 140), rand(0, H), rand(160, W), rand(0, H));
     ctx.stroke();
   }
-  const step = (W - 24) / code.length;
+  const step = (W - 32) / code.length;
   [...code].forEach((ch, i) => {
     ctx.save();
     ctx.translate(16 + i * step + step / 2, H / 2 + rand(-4, 4));
     ctx.rotate(rand(-0.45, 0.45));
-    ctx.font = `${Math.round(rand(24, 30))}px ui-monospace, "SFMono-Regular", Menlo, monospace`;
+    ctx.font = `${Math.round(rand(30, 36))}px ui-monospace, "SFMono-Regular", Menlo, monospace`;
     ctx.fillStyle = `hsl(${rand(185, 215)}, 90%, ${rand(70, 85)}%)`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(ch, 0, 0);
@@ -151,7 +152,8 @@ const Captcha = forwardRef(function Captcha({ error, onInput }, ref) {
         id="captcha"
         name="captcha"
         value={answer}
-        onChange={(e) => { setAnswer(e.target.value.replace(/\s/g, '').slice(0, 5)); onInput?.(); }}
+        onChange={(e) => { setAnswer(e.target.value.replace(/\s/g, '').slice(0, CODE_LENGTH)); onInput?.(); }}
+        maxLength={CODE_LENGTH}
         placeholder={t('captchaPrompt')}
         autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck="false"
         dir="ltr"
