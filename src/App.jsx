@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import "./App.css";
 import Home from "./components/Home/Home";
 import ManagePlaylist from "./components/ManagePlaylist/ManagePlaylist";
 import NotFound from "./components/NotFound/NotFound";
@@ -46,9 +45,9 @@ function App() {
 
     getStripeKey();
 
-    let dir = localStorage.getItem("lang") || "en";
-    dir = dir === "en" ? "ltr" : "rtl";
-    window.document.dir = dir;
+    const lang = localStorage.getItem("lang") === "ar" ? "ar" : "en";
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
     if (
       localStorage.getItem("lang") === "English" ||
       localStorage.getItem("lang") === "Arabic"
@@ -133,7 +132,7 @@ function App() {
   return (
     <Elements stripe={stripePromise}>
       <RouterProvider router={routes}></RouterProvider>
-      <ToastContainer />
+      <ToastContainer theme="dark" position="top-right" newestOnTop />
     </Elements>
   );
 }

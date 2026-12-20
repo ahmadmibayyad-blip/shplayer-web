@@ -1,302 +1,201 @@
-import React, { useEffect, useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
-import { Dialog } from "@headlessui/react";
-import { Lang } from "../../lang.jsx";
-import classes from './ManagePlaylist.module.css'
-import { toast } from "react-toastify";
+import React, { useEffect, useMemo, useState } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { useLang } from '../../hooks/useLang';
+import { Modal, PageHeader, Spinner, ErrorAlert } from '../ui/ui.jsx';
 
-function ManagePlaylist() {
+const API = 'https://shplayer.onrender.com';
+const authHeaders = () => ({ 'Content-Type': 'application/json', authorization: `shM0${localStorage.getItem('authToken')}` });
+const nameOf = (p) => p.playlist_name || p.name || '';
+
+export default function ManagePlaylist() {
+  const { t } = useLang();
   const navigate = useNavigate();
   const [playlists, setPlaylists] = useState([]);
-  const [filteredPlaylists, setFilteredPlaylists] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
-  const [selectedPlaylist, setSelectedPlaylist] = useState(null);
+
+  const [unlockTarget, setUnlockTarget] = useState(null);
   const [password, setPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
-  const [macAddress, setMacAddress] = useState('');
-  const [isChecked, setIsChecked] = useState(true);
-  const [isDisabled, setIsDisabled] = useState(false);
-  const selectedLanguage = localStorage.getItem("lang") || 'en';
-  const langValue = Lang[selectedLanguage];
+  const [checking, setChecking] = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    const fetchPlaylists = async () => {
+    (async () => {
       try {
-        const response = await fetch("https://shplayer.onrender.com/playList/get", {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'authorization': `shM0${localStorage.getItem('authToken')}`
-          }
-        });
-
+        const response = await fetch(`${API}/playList/get`, { headers: authHeaders() });
         if (response.ok) {
           const data = await response.json();
-          console.log(data);
-
-          setPlaylists(data.allPlaylists);
-          setFilteredPlaylists(data.allPlaylists);
-        } else {
-          setError("Failed to load playlists");
-        }
+          setPlaylists(data.allPlaylists || []);
+        } else setError('Failed to load playlists');
       } catch (err) {
-        console.error("Error fetching playlists:", err);
-        setError("Failed to load playlists");
+        console.error('Error fetching playlists:', err);
+        setError('Failed to load playlists');
       } finally {
         setLoading(false);
       }
-    };
-
-    fetchPlaylists();
-
-    // Get MAC address from localStorage
-    const storedMacAddress = localStorage.getItem('macAddress');
-    if (storedMacAddress) {
-      setMacAddress(storedMacAddress);
-    }
+    })();
   }, []);
 
-  const activePlayeList = async (playListID) => {
-    setIsDisabled(true)
-    try {
-      const response = await fetch(`https://shplayer.onrender.com/playList/active/${playListID}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      });
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return playlists;
+    return playlists.filter((p) => nameOf(p).toLowerCase().includes(q) || (!p.isProtected && p.url?.toLowerCase().includes(q)));
+  }, [playlists, searchQuery]);
 
-      if (response.ok) {
-        const data = await response.json();
-        let playlistArray = data.allPlaylists;
-        playlistArray.reverse()
-        setPlaylists(playlistArray);
-        setFilteredPlaylists(playlistArray);
-      } else {
-        setError("Failed to active playlists");
-      }
-    } catch (err) {
-      console.error("Error fetching playlists:", err);
-      setError("Failed to active playlists");
+  const confirmDelete = async () => {
+    setDeleting(true);
+    try {
+      const response = await fetch(`${API}/playList/delete/${deleteTarget._id}`, { method: 'DELETE', headers: authHeaders() });
+      if (!response.ok) throw new Error('Failed to delete playlist');
+      setPlaylists((ps) => ps.filter((p) => p._id !== deleteTarget._id));
+      setDeleteTarget(null);
+    } catch {
+      toast.error(t('deleteFailed'), { theme: 'dark' });
     } finally {
-      setLoading(false);
-      setIsDisabled(false)
-    }
-  };
-
-  const handleSearch = (e) => {
-    const query = e.target.value.toLowerCase();
-    setSearchQuery(query);
-    const filtered = playlists.filter((playlist) =>
-      playlist.name.toLowerCase().includes(query) ||
-      (playlist.url && playlist.url.toLowerCase().includes(query))
-    );
-    setFilteredPlaylists(filtered);
-  };
-
-  const handleDelete = async (playlistId) => {
-    try {
-      const response = await fetch(`https://shplayer.onrender.com/playList/delete/${playlistId}`, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          'authorization': `shM0${localStorage.getItem('authToken')}`
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to delete playlist');
-      }
-
-      setPlaylists(playlists.filter((playlist) => playlist._id !== playlistId));
-      setFilteredPlaylists(filteredPlaylists.filter((playlist) => playlist._id !== playlistId));
-    } catch (err) {
-      setError("Failed to delete playlist");
+      setDeleting(false);
     }
   };
 
   const handleEdit = (playlist) => {
     if (playlist.isProtected) {
-      setSelectedPlaylist(playlist);
-      setIsPasswordModalOpen(true);
+      setPassword(''); setPasswordError(''); setUnlockTarget(playlist);
     } else {
       navigate(`editplaylist/${playlist._id}`, { state: { playlist } });
     }
   };
 
-  const handlePasswordSubmit = async () => {
+  const handlePasswordSubmit = async (e) => {
+    e.preventDefault();
     setPasswordError('');
+    setChecking(true);
     try {
-      const response = await fetch(`https://shplayer.onrender.com/playList/checkPassword/${selectedPlaylist._id}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'authorization': `shM0${localStorage.getItem('authToken')}`
-        },
-        body: JSON.stringify({ password })
+      const response = await fetch(`${API}/playList/checkPassword/${unlockTarget._id}`, {
+        method: 'POST', headers: authHeaders(), body: JSON.stringify({ password }),
       });
-
       const data = await response.json();
-
       if (response.ok) {
-        setIsPasswordModalOpen(false);
-        toast.success(data.message, {
-          theme: 'dark'
-        });
-        navigate(`editplaylist/${selectedPlaylist._id}`, {
-          state: {
-            playlist: selectedPlaylist,
-            password
-          }
-        });
+        toast.success(data.message, { theme: 'dark' });
+        const playlist = unlockTarget;
+        setUnlockTarget(null);
+        navigate(`editplaylist/${playlist._id}`, { state: { playlist, password } });
       } else {
-        switch (response.status) {
-          case 404:
-            setPasswordError('Playlist not found');
-            break;
-          case 400:
-            setPasswordError(data.message || 'Invalid request');
-            break;
-          case 500:
-            setPasswordError('Server error occurred');
-            break;
-          default:
-            setPasswordError('An error occurred. Please try again.');
-        }
+        const messages = { 404: 'Playlist not found', 400: data.message || 'Invalid request', 500: 'Server error occurred' };
+        setPasswordError(messages[response.status] || 'An error occurred. Please try again.');
       }
     } catch (err) {
-      console.error("Error checking password:", err);
-      toast.error('An error occurred. Please try again.', {
-        theme: 'dark'
-      });
+      console.error('Error checking password:', err);
       setPasswordError('An error occurred. Please try again.');
+    } finally {
+      setChecking(false);
     }
   };
-  function checkBoxChecked(e, playListID) {
-    if (!e.target.checked) {
-      return;
-    }
-    activePlayeList(playListID)
-  }
+
   return (
-    <div className="max-w-4xl mx-auto p-4">
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="relative flex-grow">
-            <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
-              <svg
-                className="w-4 h-4 text-[#AEB3BD]"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 20 20"
-              >
-                <path
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z"
-                />
-              </svg>
-            </div>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={handleSearch}
-              className="w-full border-none bg-[#F5F5F5] rounded-lg pl-10 pr-4 py-2.5 text-gray-900 placeholder-[#AEB3BD] outline-none"
-              placeholder="Search"
-            />
+    <div>
+      <PageHeader
+        title={t('ManagePlaylist')}
+        subtitle={t('playlistsSubtitle')}
+        actions={
+          <NavLink to="addplaylist" className="btn-primary">
+            <span className="icon-[mdi--plus] text-lg" />{t('AddPlaylist')}
+          </NavLink>
+        }
+      />
+
+      <div className="card overflow-hidden">
+        <div className="flex flex-col gap-3 border-b border-white/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full sm:max-w-sm">
+            <span className="icon-[mdi--magnify] pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-lg text-slate-500" />
+            <input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+              className="input h-10 ps-10" placeholder={t('searchPlaylists')} aria-label={t('searchPlaylists')} />
           </div>
-          <div className="flex flex-col sm:flex-row gap-4">
-            <button className="flex-shrink-0 text-black bg-white border border-transparent border-b-black font-medium rounded-lg text-sm py-2.5 w-full sm:w-[180px] sm:bg-black sm:text-white text-center">
-              {macAddress || 'No MAC Address'}
-            </button>
-            <NavLink to="addplaylist" className="flex-shrink-0 w-full sm:w-auto">
-              <button className="w-full text-white bg-blue-900 font-medium rounded-lg text-sm px-5 py-2.5">
-                {langValue['AddPlaylist']}
-              </button>
-            </NavLink>
-          </div>
+          {!loading && !error && (
+            <span className="text-sm text-slate-500">{filtered.length} / {playlists.length}</span>
+          )}
         </div>
 
         {loading ? (
-          <p>{langValue["LoadingPlaylists"]}</p>
-        ) : error ? (
-          <p className="text-red-500">{error}</p>
-        ) : (
-          <div className="bg-white rounded-lg overflow-hidden overflow-x-auto">
-            <div className={`${classes.table_header} grid grid-cols-12 bg-[#F9FAFB] border-b py-4 px-6`}>
-              <div className="col-span-3 text-[#4B4C4C] font-medium">{langValue['Playlist']}</div>
-              <div className="col-span-7 text-[#4B4C4C] font-medium mx-6">URL</div>
-              <div className="col-span-2 text-[#4B4C4C] font-medium text-right">{langValue['Actions']}</div>
-            </div>
-
-            <div className="divide-y">
-              {filteredPlaylists.map((playlist) => (
-                <div key={playlist._id} className={`grid grid-cols-12 py-4 px-6 items-center hover:bg-gray-50`}>
-                  <div className="col-span-3 text-black">{playlist.playlist_name}</div>
-                  <div className="col-span-7 text-[#696CD6] truncate mx-6">
-                    {playlist.isProtected ? "Protected" : playlist.url}
-                  </div>
-                  <div className="col-span-2 gap-3 flex md:justify-end md:gap-5 justify-between">
-                    <span
-                      className="icon-[ri--edit-2-fill] text-[#7680DE] text-lg cursor-pointer flex-shrink-0"
-                      onClick={() => handleEdit(playlist)}
-                    ></span>
-                    <span
-                      className="icon-[ic--baseline-delete] text-[#D40F0F] text-lg cursor-pointer flex-shrink-0"
-                      onClick={() => handleDelete(playlist._id)}
-                    ></span>
-                  </div>
-                </div>
-              ))}
-            </div>
+          <div className="divide-y divide-white/[0.05]">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex items-center gap-4 p-5">
+                <div className="h-10 w-10 animate-pulse rounded-xl bg-white/[0.05]" />
+                <div className="flex-1 space-y-2"><div className="h-3 w-40 animate-pulse rounded bg-white/[0.06]" /><div className="h-3 w-72 max-w-full animate-pulse rounded bg-white/[0.04]" /></div>
+              </div>
+            ))}
+            <p className="sr-only">{t('LoadingPlaylists')}</p>
           </div>
+        ) : error ? (
+          <div className="p-5"><ErrorAlert>{error}</ErrorAlert></div>
+        ) : playlists.length === 0 ? (
+          <div className="flex flex-col items-center px-6 py-16 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-sky-500/10 ring-1 ring-inset ring-sky-400/20">
+              <span className="icon-[mdi--playlist-music-outline] text-3xl text-sky-300" />
+            </div>
+            <h2 className="mt-5 text-lg font-semibold text-white">{t('noPlaylists')}</h2>
+            <p className="mt-2 max-w-sm text-sm text-slate-400">{t('noPlaylistsDesc')}</p>
+            <NavLink to="addplaylist" className="btn-primary mt-6"><span className="icon-[mdi--plus] text-lg" />{t('AddPlaylist')}</NavLink>
+          </div>
+        ) : filtered.length === 0 ? (
+          <p className="px-6 py-12 text-center text-slate-400">{t('noResults')}</p>
+        ) : (
+          <ul className="divide-y divide-white/[0.05]">
+            {filtered.map((playlist) => (
+              <li key={playlist._id} className="group flex items-center gap-4 px-4 py-4 transition hover:bg-white/[0.02] sm:px-5">
+                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${playlist.isProtected ? 'bg-amber-500/10 ring-amber-400/20' : 'bg-sky-500/10 ring-sky-400/20'}`}>
+                  <span className={`${playlist.isProtected ? 'icon-[mdi--lock-outline] text-amber-300' : 'icon-[mdi--playlist-play] text-sky-300'} text-xl`} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="truncate font-medium text-white">{nameOf(playlist)}</p>
+                    {playlist.isProtected && <span className="chip bg-amber-500/10 text-amber-300 ring-amber-400/20 py-0.5">{t('protectedLabel')}</span>}
+                  </div>
+                  <p className="mt-0.5 truncate font-mono text-xs text-slate-500" dir="ltr">
+                    {playlist.isProtected ? '••••••••••••••••' : playlist.url}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button type="button" className="btn-icon" onClick={() => handleEdit(playlist)} title={t('edit')} aria-label={`${t('edit')} ${nameOf(playlist)}`}>
+                    <span className="icon-[mdi--pencil-outline] text-lg" />
+                  </button>
+                  <button type="button" className="btn-icon hover:!bg-red-500/10 hover:!text-red-300" onClick={() => setDeleteTarget(playlist)} title={t('delete')} aria-label={`${t('delete')} ${nameOf(playlist)}`}>
+                    <span className="icon-[mdi--trash-can-outline] text-lg" />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
-      <Dialog
-        open={isPasswordModalOpen}
-        onClose={() => setIsPasswordModalOpen(false)}
-        className="relative z-50"
-      >
-        <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
-        <div className="fixed inset-0 flex items-center justify-center p-4">
-          <Dialog.Panel className="mx-auto max-w-sm rounded bg-white p-6">
-            <Dialog.Title className="text-lg font-medium mb-4">Enter Password</Dialog.Title>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-gray-300 rounded-md px-3 py-2 mb-4"
-              placeholder="Enter password"
-            />
-            {passwordError && (
-              <p className="text-red-500 text-sm mb-4">{passwordError}</p>
-            )}
-            <div className="flex justify-end gap-4">
-              <button
-                onClick={() => setIsPasswordModalOpen(false)}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handlePasswordSubmit}
-                className="px-4 py-2 text-sm font-medium text-white bg-[#C067C8] rounded-md hover:bg-[#C067C8]/90"
-              >
-                Submit
-              </button>
-            </div>
-          </Dialog.Panel>
+      <Modal open={Boolean(unlockTarget)} onClose={() => setUnlockTarget(null)} title={t('unlockTitle')} description={t('unlockDesc')}>
+        <form onSubmit={handlePasswordSubmit} className="space-y-4">
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="input" placeholder={t('Enterpassword')} autoFocus aria-label={t('Password')} />
+          <ErrorAlert>{passwordError}</ErrorAlert>
+          <div className="flex justify-end gap-3 pt-1">
+            <button type="button" onClick={() => setUnlockTarget(null)} className="btn-secondary">{t('Cancel')}</button>
+            <button type="submit" disabled={checking || !password} className="btn-primary min-w-[110px]">
+              {checking ? <Spinner /> : <><span className="icon-[mdi--lock-open-variant-outline] text-lg" />{t('unlock')}</>}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(deleteTarget)} onClose={() => !deleting && setDeleteTarget(null)} title={t('deleteTitle')}>
+        <p className="text-sm text-slate-400">
+          <strong className="text-white">“{deleteTarget && nameOf(deleteTarget)}”</strong> · {t('deleteDesc')}
+        </p>
+        <div className="mt-6 flex justify-end gap-3">
+          <button type="button" onClick={() => setDeleteTarget(null)} className="btn-secondary" disabled={deleting}>{t('Cancel')}</button>
+          <button type="button" onClick={confirmDelete} className="btn-danger min-w-[100px]" disabled={deleting}>
+            {deleting ? <Spinner /> : t('delete')}
+          </button>
         </div>
-      </Dialog>
+      </Modal>
     </div>
   );
 }
-
-export default ManagePlaylist;
-

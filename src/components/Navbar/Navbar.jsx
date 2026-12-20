@@ -1,244 +1,145 @@
 import React, { useEffect, useState } from 'react';
-import { Link, Link as ScrollLink, animateScroll } from 'react-scroll';
-import { NavLink, Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
-import styles from './Navbar.module.css';
-import flagEn from '../../assets/Image/FlagKingdom.svg'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
+import flagEn from '../../assets/Image/FlagKingdom.svg';
 import flagAr from '../../assets/Image/egypt.png';
-import { Lang } from '../../lang';
-import logo from '../../assets/Image/wishlogo.png'
+import logo from '../../assets/Image/wishlogo.png';
+import { useLang } from '../../hooks/useLang';
 
+const languages = [
+  { name: 'English', code: 'en', flag: flagEn },
+  { name: 'العربية', code: 'ar', flag: flagAr },
+];
+
+/** Scrolls to a section on the home page, navigating there first if needed. */
+export function useSectionNav() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return (id) => {
+    const go = () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (location.pathname === '/') go();
+    else { navigate('/'); setTimeout(go, 120); }
+  };
+}
 
 export default function Navbar() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const location = useLocation(); // To determine the current path
+  const { t, code } = useLang();
+  const location = useLocation();
   const navigate = useNavigate();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isDropdownOpen, setisDropdownOpen] = useState(false)
+  const goTo = useSectionNav();
+  const [isLoggedIn] = useState(() => Boolean(localStorage.getItem('authToken')));
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
-  const checkAuth = () => {
-    const token = localStorage.getItem('authToken');
-    if (token)
-      navigate('/manageplaylist')
-    return token ? true : false;
-  };
-
-  const selectedLanguage = localStorage.getItem("lang") || 'en';
-  const langValue = Lang[selectedLanguage];
-
-
-  const languages = [
-    {
-      name: "English",
-      code: "en",
-      flag: `${flagEn}`,
-    },
-    {
-      name: "Arabic",
-      code: "ar",
-      flag: `${flagAr}`,
-    },
-
-  ];
-  const handleLanguageChange = (language) => {
-    // setSelectedLanguage(language.name);
-    // i18n.changeLanguage(language.code);
-    localStorage.setItem("lang", language.code)
-    window.location.reload()
-    // setisDropdownOpen(false)
-  };
-  const toggleMenu = () => {
-    setIsMenuOpen((prev) => !prev);
-  };
-
+  // Logged-in users landing on the home page go straight to their dashboard.
   useEffect(() => {
-    // Set login state when the component mounts
-    const loggedIn = checkAuth();
-    setIsLoggedIn(loggedIn);
+    if (isLoggedIn && location.pathname === '/') navigate('/manageplaylist');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Function to handle scroll and routing
-  const handleScrollOrRoute = (scrollTarget) => {
-    if (location.pathname === '/' || location.pathname === '') {
-      // If already on the home page, scroll to the target section
-      animateScroll.scrollTo(document.getElementById(scrollTarget).offsetTop - 70);
-      ScrollLink.scrollTo(scrollTarget);
-    } else {
-      navigate('/')
-      setTimeout(() => {
-        animateScroll.scrollTo(document.getElementById(scrollTarget).offsetTop - 70);
-        ScrollLink.scrollTo(scrollTarget);
-      }, 50)
-      // // If not on the home page, navigate to it first
-      // window.location.href = '/#' + scrollTarget; // Fallback for hash-based navigation
-    }
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => setMenuOpen(false), [location.pathname]);
+
+  const changeLanguage = (lang) => {
+    localStorage.setItem('lang', lang);
+    window.location.reload();
   };
 
+  const current = languages.find((l) => l.code === code);
+  const links = [
+    { id: 'home', label: t('home') },
+    { id: 'features', label: t('featuresEyebrow') },
+    { id: 'faqs', label: t('faqs') },
+    { id: 'contact', label: t('contact') },
+  ];
+  const solid = scrolled || menuOpen || location.pathname !== '/';
+
   return (
-    <nav id='navbar' className="glass-navbar fixed w-full z-50 top-0">
-      <div className="max-w-screen-xl flex flex-wrap items-center justify-between mx-auto py-4 w-[90%]">
+    <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${solid ? 'bg-ink-950/80 backdrop-blur-xl border-b border-white/[0.06]' : 'bg-transparent border-b border-transparent'}`}>
+      <nav className="mx-auto flex h-16 md:h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <NavLink to="/" className="flex items-center gap-2.5 shrink-0" aria-label="SH Player home">
+          <img src={logo} className="w-9 h-9 object-contain" alt="" />
+          <span className="text-[17px] font-bold tracking-tight text-white">SH <span className="text-gradient">Player</span></span>
+        </NavLink>
 
-        <div>
-          <NavLink to='/' className="flex items-center space-x-3 rtl:space-x-reverse">
-            <span className="text-white text-2xl">
-              <img src={logo} className='w-10' alt="wishtv" />
-            </span>
-          </NavLink>
-        </div>
+        <ul className="hidden md:flex items-center gap-1 rounded-full bg-white/[0.03] p-1 ring-1 ring-inset ring-white/[0.06]">
+          {links.map((l) => (
+            <li key={l.id}>
+              <button type="button" onClick={() => goTo(l.id)}
+                className="rounded-full px-4 py-1.5 text-sm font-medium text-slate-300 transition hover:bg-white/[0.06] hover:text-white">
+                {l.label}
+              </button>
+            </li>
+          ))}
+        </ul>
 
-        <div className=" flex items-center  md:order-2 space-x-1 md:space-x-0 rtl:space-x-reverse">
-
-          <div className="relative inline-block text-left">
-              <div className="flex items-center space-x-2 cursor-pointer"
-              onClick={() => setisDropdownOpen(!isDropdownOpen)} >
-              <img
-                src={languages.find((lang) => lang.code === selectedLanguage)?.flag}
-                alt="Flag"
-                className="w-5 h-5 rounded-sm mt-[5px] ml-[5px]"
-              />
-              <span className="text-gray-700 font-medium">
-                {languages.find((lang) => lang.code === selectedLanguage)?.code}
-              </span>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-4 w-4 text-gray-500"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </div>
-
-              {isDropdownOpen && (<div className="absolute mt-2 w-[6.5rem] bg-white border rounded-md shadow-lg"
-            >
-              {languages.map((language) => (
-                <div
-                  key={language.code}
-                  className={`flex items-center p-2 cursor-pointer hover:bg-gray-100 ${selectedLanguage === language.name ? "bg-blue-100 text-blue-700" : ""
-                    }`}
-                  onClick={() => handleLanguageChange(language)}
-                >
-                  <img
-                    src={language.flag}
-                    alt={language.name}
-                    className="w-5 h-5 rounded-sm mr-2"
-
-                  />
-                  <span className="text-gray-700">{language.name}</span>
-                </div>
+        <div className="flex items-center gap-2">
+          <Menu as="div" className="relative">
+            <MenuButton className="flex items-center gap-2 rounded-full px-3 py-1.5 text-sm text-slate-300 ring-1 ring-inset ring-white/10 hover:bg-white/5 hover:text-white transition" aria-label={t('language')}>
+              <img src={current.flag} alt="" className="w-5 h-5 rounded-full object-cover" />
+              <span className="uppercase font-medium">{current.code}</span>
+              <span className="icon-[mdi--chevron-down] text-base opacity-70" />
+            </MenuButton>
+            <MenuItems anchor="bottom end" transition
+              className="z-[60] mt-2 w-44 origin-top-right rounded-xl bg-ink-850 p-1.5 shadow-2xl ring-1 ring-white/10 focus:outline-none transition duration-150 data-[closed]:scale-95 data-[closed]:opacity-0">
+              {languages.map((l) => (
+                <MenuItem key={l.code}>
+                  <button type="button" onClick={() => changeLanguage(l.code)}
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-200 data-[focus]:bg-white/[0.06]">
+                    <img src={l.flag} alt="" className="w-5 h-5 rounded-full object-cover" />
+                    <span className="flex-1 text-start">{l.name}</span>
+                    {l.code === code && <span className="icon-[mdi--check] text-sky-400" />}
+                  </button>
+                </MenuItem>
               ))}
-            </div>
-            )}
+            </MenuItems>
+          </Menu>
 
-          </div>
-
-
-          <div className="flex justify-between items-center">
-              <button
-              data-collapse-toggle="navbar-language"
-              type="button"
-              className="inline-flex items-center p-2 w-10 h-10 justify-center text-sm text-primary rounded-lg md:hidden hover:bg-transparent focus:outline-none focus:ring-2 focus:ring-primary"
-              aria-controls="navbar-language"
-              aria-expanded={isMenuOpen ? "true" : "false"}
-              onClick={toggleMenu}
-            >
-              <span className="sr-only">Open main menu</span>
-              <svg
-                className="w-5 h-5"
-                aria-hidden="true"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 17 14"
-              >
-                <path
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M1 1h15M1 7h15M1 13h15"
-                />
-              </svg>
+          {isLoggedIn ? (
+            <NavLink to="/manageplaylist" className="btn-primary hidden sm:inline-flex h-10">
+              <span className="icon-[mdi--view-dashboard-outline] text-lg" />
+              {t('dashboard')}
+            </NavLink>
+          ) : (
+            <button type="button" onClick={() => goTo('home')} className="btn-primary hidden sm:inline-flex h-10">
+              {t('Login')}
             </button>
-          </div>
+          )}
 
+          <button type="button" className="btn-icon md:hidden" onClick={() => setMenuOpen((o) => !o)}
+            aria-expanded={menuOpen} aria-controls="mobile-menu" aria-label={menuOpen ? t('closeMenu') : t('openMenu')}>
+            <span className={`${menuOpen ? 'icon-[mdi--close]' : 'icon-[mdi--menu]'} text-2xl`} />
+          </button>
         </div>
+      </nav>
 
-        <div
-          className={`p-3 items-center justify-between ${isMenuOpen ? "block" : "hidden"
-            } w-full md:flex md:w-auto`}
-          id="navbar-language"
-        >
-          <ul className="flex flex-col font-medium gap-y-3 p-4 md:p-0 mt-4 border border-transparent rounded-lg md:space-x-8 rtl:space-x-reverse md:flex-row md:mt-0 md:border-0">
-            <li>
-              <ScrollLink
-                to="home"
-                smooth={true}
-                offset={-70}
-                duration={500}
-                onClick={() => {
-                  handleScrollOrRoute("home");
-                  setIsMenuOpen(false);
-                }}
-                className="text-white hover:text-accent transition-colors cursor-pointer"
-              >
-                {langValue['home']}
-              </ScrollLink>
-            </li>
-            <li>
-              <ScrollLink
-                to="faqs"
-                smooth={true}
-                offset={-70}
-                duration={500}
-                onClick={() => {
-                  handleScrollOrRoute("faqs");
-                  setIsMenuOpen(false);
-                }}
-                className="text-white cursor-pointer"
-              >
-                {langValue['faqs']}
-              </ScrollLink>
-            </li>
-            <li>
-              <ScrollLink
-                to="contact"
-                smooth={true}
-                offset={-70}
-                duration={500}
-                onClick={() => {
-                  handleScrollOrRoute("contact");
-                  setIsMenuOpen(false);
-                }}
-                className="text-white cursor-pointer"
-              >
-                {langValue['contact']}
-              </ScrollLink>
-            </li>
-            <li>
-              {isLoggedIn && (
-                <NavLink
-                  to="manageplaylist"
-                  className="text-white hover:text-accent transition-colors cursor-pointer"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  {langValue['ManagePlaylist']}
-                </NavLink>
-              )}
-            </li>
+      {menuOpen && (
+        <div id="mobile-menu" className="md:hidden border-t border-white/[0.06] px-4 pb-5 pt-3 animate-fade-up">
+          <ul className="space-y-1">
+            {links.map((l) => (
+              <li key={l.id}>
+                <button type="button" onClick={() => { setMenuOpen(false); goTo(l.id); }}
+                  className="w-full rounded-lg px-3 py-2.5 text-start text-[15px] font-medium text-slate-200 hover:bg-white/5">
+                  {l.label}
+                </button>
+              </li>
+            ))}
           </ul>
+          <div className="mt-3">
+            {isLoggedIn ? (
+              <NavLink to="/manageplaylist" className="btn-primary w-full">{t('dashboard')}</NavLink>
+            ) : (
+              <button type="button" onClick={() => { setMenuOpen(false); goTo('home'); }} className="btn-primary w-full">{t('Login')}</button>
+            )}
+          </div>
         </div>
-
-      </div>
-
-      {/* Mobile Menu Button */}
-
-
-      {/* Menu Items */}
-
-
-    </nav>
+      )}
+    </header>
   );
 }

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -7,160 +7,103 @@
 :root {
   --color-primary: #0EA5E9;
   --color-accent: #FF7A18;
-  --color-dark: #000000;
-  --font-sans: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  color-scheme: dark;
 }
 
-html, body, #root {
-  height: 100%;
+@layer base {
+  html { scroll-behavior: smooth; }
+  body {
+    @apply bg-ink-950 text-slate-200 font-sans antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  html[dir='rtl'] body { @apply font-arabic; }
+  ::selection { background: rgba(14, 165, 233, 0.35); color: #fff; }
+  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 }
 
-body {
-  font-family: var(--font-sans);
-  line-height: 1.5;
-  font-weight: 400;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  /* background-color: var(--color-dark);
-  color: white; */
-}
-
-.btn-primary {
-  @apply inline-block w-full text-center py-2.5 rounded-lg text-white font-medium;
-  background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
-}
-
-.glass-navbar {
-  background-color: rgba(0,0,0,0.75);
-  backdrop-filter: blur(6px);
-}
-
-#sideBar {
-  width: 5.5vw;
-  overflow: hidden;
-  transition: .8s;
-  margin-right: auto;
-}
-
-#sideBar .NonActive {
-  @apply flex items-center gap-10 w-full;
-}
-
-#sideBar .listTitle {
-  visibility: hidden;
-}
-
-#sideBar .iconColor {
-  color: rgba(119, 164, 229, 1);
-}
-
-
-#sideBar:hover {
-  width: 21.5vw;
-  transition: .5s;
-}
-
-.Active {
-  @apply bg-white text-black rounded flex items-center p-3 gap-10 w-full;
-}
-
-#sideBar:hover .listTitle {
-  visibility: visible;
-}
-
-#sideBar:hover .iconColor {
-  color: inherit;
-}
-
-#sideBar ul {
-  @apply w-64 p-4 flex flex-col gap-4;
-}
-
-#sideBar ul li {
-  @apply gap-10;
-}
-
-#sideBar ul li a{
-  padding: 0.5rem 0.25rem;
-}
-#sideBar ul li a{
-  color: 0.5rem 0.25rem;
-}
-
-#sideBar ul li .icon-[tabler--logout-2]{
-  color: red;
-}
-
-#bcg {
-  padding: 40px;
-}
-
-.AccDetails {
-  @apply flex items-center justify-between;
-}
-
-/* Mobile styles */
-@media (max-width: 767px) {
-  #sideBar {
-    width: 100%;
-    overflow: visible;
-  }  
-
-  header{
-    margin-top: 12vh
+@layer components {
+  /* Brand gradient text */
+  .text-gradient {
+    background: linear-gradient(90deg, #38BDF8 0%, #0EA5E9 35%, #FF7A18 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 
-  #sideBar .NonActive,
-  #sideBar .Active {
-    @apply flex items-center gap-4 w-full p-3;
+  /* Buttons */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 h-11 text-sm font-semibold
+           transition-all duration-200 select-none whitespace-nowrap
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn text-white shadow-lg shadow-sky-500/20 hover:shadow-sky-500/40 hover:-translate-y-px active:translate-y-0;
+    background: linear-gradient(100deg, #0EA5E9 0%, #2563EB 55%, #FF7A18 140%);
+  }
+  .btn-secondary {
+    @apply btn bg-white/5 text-slate-100 ring-1 ring-inset ring-white/10 hover:bg-white/10;
+  }
+  .btn-ghost { @apply btn text-slate-300 hover:text-white hover:bg-white/5; }
+  .btn-danger { @apply btn bg-red-500/90 text-white hover:bg-red-500; }
+  .btn-icon {
+    @apply inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-400
+           hover:text-white hover:bg-white/10 transition-colors;
   }
 
-  #sideBar .listTitle {
-    visibility: visible;
+  /* Surfaces */
+  .card {
+    @apply rounded-2xl bg-ink-900/80 ring-1 ring-inset ring-white/[0.07] shadow-card backdrop-blur-xl;
+  }
+  .glass {
+    @apply bg-ink-950/70 backdrop-blur-xl ring-1 ring-inset ring-white/[0.08];
   }
 
-  #sideBar ul {
-    @apply w-full gap-4;
+  /* Forms */
+  .label { @apply block mb-1.5 text-[13px] font-medium text-slate-300; }
+  .input {
+    @apply block w-full h-11 rounded-xl bg-white/[0.04] px-4 text-[15px] text-white placeholder-slate-500
+           ring-1 ring-inset ring-white/10 border-0 outline-none transition
+           focus:ring-2 focus:ring-primary focus:bg-white/[0.06];
+  }
+  textarea.input { @apply h-auto py-3; }
+  .input-mono { @apply font-mono tracking-wider; }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset;
   }
 
-  #sideBar ul li {
-    @apply w-full;
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.18em] text-primary; }
+
+  .notice {
+    @apply flex gap-3 rounded-xl bg-amber-400/[0.06] p-4 text-[13px] leading-relaxed text-amber-100/80 ring-1 ring-inset ring-amber-400/20;
   }
 
-  /* Reset hover styles for mobile */
-  #sideBar:hover {
-    width: 100%;
-  }
-
-  #sideBar:hover .Active {
-    @apply bg-transparent text-white;
-  }
-
-  #sideBar ul li a:hover,
-  #sideBar ul li a.active {
-    background-color: white;
-    color: black;
-  }
-
-  #sideBar ul li a:hover .iconColor,
-  #sideBar ul li a.active:not(:hover) .iconColor {
-    color: rgba(119, 164, 229, 1);
-  }
+  /* Rich text from CMS (terms / privacy) */
+  .prose-dark h1 { @apply text-3xl font-bold text-white mt-8 mb-4; }
+  .prose-dark h2 { @apply text-2xl font-semibold text-white mt-8 mb-3; }
+  .prose-dark h3 { @apply text-lg font-semibold text-white mt-6 mb-2; }
+  .prose-dark p { @apply text-slate-300 leading-7 mb-4; }
+  .prose-dark ul { @apply list-disc ps-6 mb-4 space-y-1 text-slate-300; }
+  .prose-dark ol { @apply list-decimal ps-6 mb-4 space-y-1 text-slate-300; }
+  .prose-dark a { @apply text-primary underline underline-offset-2; }
+  .prose-dark strong { @apply text-white; }
 }
 
-#sideBar ul li a:hover {
-  background-color: white;
-  color: black;
+/* Background decoration */
+.bg-grid {
+  background-image:
+    linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
 }
 
-#sideBar ul li a:hover .iconColor {
-  color: black;
-}
+/* Toastify dark tweaks */
+.Toastify__toast { border-radius: 14px !important; background: #11141C !important; border: 1px solid rgba(255,255,255,.08); }
 
-#sideBar ul li a.active:not(:hover) .iconColor {
-  color: rgba(119, 164, 229, 1);
-}
+/* Stripe card element container */
+.stripe-field { @apply rounded-xl bg-white px-4 py-3.5 ring-1 ring-inset ring-white/10; }
 
-input{
-  border: none;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

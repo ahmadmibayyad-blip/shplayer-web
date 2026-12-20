@@ -1,101 +1,102 @@
-import React, { useEffect, useState } from "react";
-import { Outlet, NavLink, useNavigate } from "react-router-dom";
-import { Menu, X } from 'lucide-react';
-import styles from './ManagePlaylistRouting.module.css';
-import whatsapp from '../../assets/Image/whatsappimg.jpeg';
-import { FloatingWhatsApp } from 'react-floating-whatsapp';
-import { Lang } from "../../lang.jsx";
+import React, { useEffect, useState } from 'react';
+import { Outlet, NavLink, useLocation } from 'react-router-dom';
+import { useLang } from '../../hooks/useLang';
 
-function ManagePlaylistRouting() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const selectedLanguage = localStorage.getItem("lang") || 'en';
-  const langValue = Lang[selectedLanguage];
+export default function ManagePlaylistRouting() {
+  const { t } = useLang();
+  const { pathname } = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const mac = localStorage.getItem('macAddress');
 
-  const navigate = useNavigate();
+  useEffect(() => setMenuOpen(false), [pathname]);
 
   const handleLogout = () => {
-    localStorage.removeItem("authToken");
-    // navigate("/Wish");
+    localStorage.removeItem('authToken');
     window.location.reload();
   };
 
+  const items = [
+    { to: '', end: true, icon: 'icon-[mdi--playlist-play]', label: t('ManagePlaylist') },
+    { to: 'activatedevices', icon: 'icon-[mdi--lightning-bolt-outline]', label: t('ActivateDeviceOne'), badge: t('annualPlan') },
+    { to: 'switchmac', icon: 'icon-[mdi--swap-horizontal]', label: t('SwitchMac') },
+    { to: 'parentpin', icon: 'icon-[mdi--shield-lock-outline]', label: t('ParentPin') },
+    { to: 'accountdetails', icon: 'icon-[mdi--account-circle-outline]', label: t('AccountDetails') },
+  ];
+  const current = items.find((i) => (i.to === '' ? /\/manageplaylist\/?$/.test(pathname) : pathname.includes(i.to)));
 
-  const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen);
-  };
+  const nav = (
+    <nav aria-label={t('dashboard')} className="flex h-full flex-col">
+      <div className="mb-6 rounded-xl bg-gradient-to-br from-sky-500/10 to-orange-500/5 p-4 ring-1 ring-inset ring-white/[0.07]">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{t('myDevice')}</p>
+        <div className="mt-1.5 flex items-center gap-2">
+          <span className="icon-[mdi--television] text-lg text-sky-300" />
+          <span className="truncate font-mono text-sm text-white" dir="ltr">{mac || '—'}</span>
+        </div>
+      </div>
+      <ul className="space-y-1">
+        {items.map((item) => (
+          <li key={item.to}>
+            <NavLink to={item.to} end={item.end}
+              className={({ isActive }) => `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${isActive ? 'bg-white/[0.07] text-white ring-1 ring-inset ring-white/10' : 'text-slate-400 hover:bg-white/[0.04] hover:text-white'}`}>
+              {({ isActive }) => (<>
+                <span className={`${item.icon} text-xl shrink-0 ${isActive ? 'text-sky-300' : ''}`} />
+                <span className="flex-1">{item.label}</span>
+                {item.badge && <span className="chip px-2 py-0.5 text-[10px] bg-orange-500/10 text-orange-300 ring-orange-400/25">{item.badge}</span>}
+              </>)}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-auto pt-6">
+        <button type="button" onClick={handleLogout}
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-300/90 transition hover:bg-red-500/10 hover:text-red-200">
+          <span className="icon-[mdi--logout] text-xl rtl:rotate-180" />{t('Logout')}
+        </button>
+      </div>
+    </nav>
+  );
 
   return (
-    <div className="min-h-screen bg-white">
-      <FloatingWhatsApp phoneNumber="+963962832182"
-        accountName="SH Player Support"
-        avatar={whatsapp}
-        statusMessage="Typically replies within 1 hour"
-        chatMessage="Hello! How can we help you?"
-        allowEsc
-        allowClickAway
-        className='text-black w-[18rem]'
-        placeholder='Send Us Your Proplem'>
-      </FloatingWhatsApp>
-      <div className="container mx-auto px-4 py-6 flex md:justify-center flex-col md:flex-row md:items-start md:gap-16 md:mt-20 w-full">
-        {/* Mobile Header */}
-        <header className={`${styles.managePlaylist_header} md:hidden flex justify-around items-center mb-[1rem]`}>
-          <h1 className="text-2xl font-bold text-[#3C3C3C]">{langValue['ManagePlaylistTitle']}</h1>
-          <button onClick={toggleMenu} className="text-black w-8">
-            {isMenuOpen ? <X size={20} /> : <Menu size={24} />}
+    <div className="relative min-h-screen pt-16 md:pt-[72px]">
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-gradient-to-b from-sky-500/[0.07] to-transparent" aria-hidden="true" />
+      <div className="mx-auto flex max-w-7xl gap-8 px-4 py-6 sm:px-6 md:py-10 lg:px-8">
+        {/* Desktop sidebar */}
+        <aside className="hidden md:block w-72 shrink-0">
+          <div className="card sticky top-[96px] h-[calc(100vh-128px)] max-h-[620px] p-4">{nav}</div>
+        </aside>
+
+        <div className="min-w-0 flex-1">
+          {/* Mobile section switcher */}
+          <button type="button" onClick={() => setMenuOpen(true)}
+            className="card mb-6 flex w-full items-center justify-between px-4 py-3 md:hidden" aria-label={t('openMenu')}>
+            <span className="flex items-center gap-3 text-sm font-medium text-white">
+              <span className={`${current?.icon || 'icon-[mdi--view-dashboard-outline]'} text-xl text-sky-300`} />
+              {current?.label || t('dashboard')}
+            </span>
+            <span className="icon-[mdi--menu] text-xl text-slate-400" />
           </button>
-        </header>
 
-        {/* Sidebar / Navbar */}
-        <nav id="sideBar" className={`bg-black text-white rounded-lg ${isMenuOpen ? 'block' : 'hidden'} md:block`}>
-          <ul className="text-[18px] font-[600] flex flex-col md:w-64 p-4 gap-4">
-            <NavItem to="" icon="icon-[mdi--view-dashboard-edit-outline]" end>
-              {langValue['ManagePlaylist']}
-            </NavItem>
-            <NavItem to="activatedevices" icon="icon-[icon-park-outline--play]">
-              {langValue['ActivateDeviceOne']}
-            </NavItem>
-            <NavItem to="switchmac" icon="icon-[mi--switch]">
-              {langValue['SwitchMac']}
-            </NavItem>
-            <NavItem to="parentpin" icon="icon-[ri--parent-line]">
-              {langValue['ParentPin']}
-            </NavItem>
-            <NavItem to="accountdetails" icon="icon-[iconamoon--profile]">
-              {langValue['AccountDetails']}
-            </NavItem>
-            <NavItem to={"/"}  icon="icon-[tabler--logout-2]" onClick={handleLogout}>
-              {langValue['Logout']}
-            </NavItem>
-          </ul>
-        </nav>
-
-        {/* Main Content */}
-        <main className="flex mt-[0.25rem] md:mt-0 md:w-[80%]">
-          <Outlet />
-        </main>
+          <main className="animate-fade-up" key={pathname}>
+            <Outlet />
+          </main>
+        </div>
       </div>
+
+      {/* Mobile drawer */}
+      {menuOpen && (
+        <div className="fixed inset-0 z-[70] md:hidden" role="dialog" aria-modal="true">
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setMenuOpen(false)} />
+          <div className="absolute inset-y-0 start-0 flex w-[82%] max-w-xs flex-col bg-ink-900 p-4 shadow-2xl ring-1 ring-white/10 animate-fade-up">
+            <div className="mb-4 flex items-center justify-between">
+              <span className="text-sm font-semibold text-white">{t('dashboard')}</span>
+              <button type="button" className="btn-icon" onClick={() => setMenuOpen(false)} aria-label={t('closeMenu')}>
+                <span className="icon-[mdi--close] text-xl" />
+              </button>
+            </div>
+            <div className="flex-1">{nav}</div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
-
-function NavItem({ to, icon, children, onClick, end }) {
-  return (
-    <li>
-      <NavLink
-        to={to}
-        end={end}
-        onClick={onClick}
-        className={({ isActive }) =>
-          `flex items-center gap-3 p-3 rounded-lg transition-colors ${isActive ? 'text-blue-400' : 'text-white'
-          } hover:bg-white hover:text-black`
-        }
-      >
-        <span className={`${icon} text-2xl shrink-0`}></span>
-        <span className="listTitle">{children}</span>
-      </NavLink>
-    </li>
-  );
-}
-
-export default ManagePlaylistRouting;
-

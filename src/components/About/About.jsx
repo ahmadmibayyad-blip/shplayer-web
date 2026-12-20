@@ -1,60 +1,42 @@
-import React, { useEffect, useState } from 'react'
-import styles from './About.module.css';
-import tv from '../../assets/Image/TV.png'
-import mobil from '../../assets/Image/mobile movie screen.png'
-import appStore from '../../assets/Image/appstore.png'
-import { Lang } from '../../lang.jsx';
+import React from 'react';
+import tv from '../../assets/Image/TV.png';
+import mobile from '../../assets/Image/mobile movie screen.png';
+import appStore from '../../assets/Image/appstore.png';
+import { useLang } from '../../hooks/useLang';
 
 export default function About() {
-
-  let [count, setCount] = useState(0);
-    const selectedLanguage = localStorage.getItem("lang") || 'en';
-    const langValue = Lang[selectedLanguage];
-  useEffect(() => { }, [])
+  const { t } = useLang();
   return (
-    <>
-
-      <section className="px-4 py-8 lg:py-16 z-10 bg-white">
-        <div className="container mx-auto">
-
-          {/* First Row */}
-          <div className="flex flex-col lg:flex-row items-center justify-center lg:space-x-8 my-8">
-            <div className="w-full lg:w-3/4">
-              <img src={tv} alt="TV media player" className="mx-auto rounded-xl lg:mx-0 w-full max-w-[400px] lg:max-w-none" />
-            </div>
-            <div className="w-full lg:w-1/2 mt-8 lg:mt-0 text-center lg:text-left px-4">
-              <h1 className="font-bold text-2xl lg:text-[2rem] text-[#413F3F] leading-tight">
-                {langValue['wishtvAboutone']}
-              </h1>
-              <p className="text-[#413F3F] text-lg lg:text-[1.5rem] mt-4">
-              {langValue['wishtvAboutTwo']}
-              </p>
-            </div>
+    <section id="about" className="relative py-20 md:py-28 overflow-hidden">
+      <div className="mx-auto max-w-7xl space-y-24 px-4 sm:px-6 lg:px-8">
+        <div className="grid items-center gap-12 lg:grid-cols-2">
+          <div className="relative">
+            <div className="absolute -inset-6 rounded-[32px] bg-gradient-to-tr from-sky-500/20 to-transparent blur-2xl" aria-hidden="true" />
+            <img src={tv} alt="TV remote and popcorn" loading="lazy" className="relative w-full rounded-3xl object-cover ring-1 ring-white/10 shadow-2xl" />
           </div>
+          <div>
+            <p className="eyebrow">SH Player</p>
+            <h2 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-white md:text-4xl">{t('wishtvAboutone')}</h2>
+            <p className="mt-5 text-lg leading-relaxed text-slate-400">{t('wishtvAboutTwo')}</p>
+          </div>
+        </div>
 
-          {/* Second Row */}
-          <div className="flex flex-col-reverse lg:flex-row items-center justify-center lg:space-x-8 my-8 lg:py-10">
-            <div className="w-full lg:w-3/4 text-center lg:text-left lg:ml-[6.25rem]">
-              <h1 className="font-bold text-2xl lg:text-[2.5rem] text-[#413F3F] leading-tight mb-3">
-              {langValue['MobileVersion']}
-              </h1>
-              <span className={`${styles.wishtv_text} text-3xl lg:text-[3rem] mx-3 font-bold`}>SH Player</span>
-              <h1 className="font-bold text-2xl lg:text-[2.5rem] text-[#413F3F] leading-tight">
-              {langValue['available']}
-              </h1>
-              <p className="text-[#413F3F] text-lg lg:text-[1.7rem] mt-4 font-medium">
-              {langValue['wishtvAppAboutThree']}
-              </p>
-              <img src={appStore} className="w-[18rem] lg:w-[30rem] mr-auto  mt-6" alt="App Stores" />
+        <div className="card relative overflow-hidden p-8 md:p-12">
+          <div className="absolute -end-20 -top-20 h-72 w-72 rounded-full bg-orange-500/15 blur-[100px]" aria-hidden="true" />
+          <div className="relative grid items-center gap-10 lg:grid-cols-5">
+            <div className="lg:col-span-3">
+              <h2 className="text-3xl font-bold leading-tight tracking-tight text-white md:text-4xl">
+                {t('MobileVersion')} <span className="text-gradient">SH Player</span> {t('available')}
+              </h2>
+              <p className="mt-4 text-lg text-slate-400">{t('wishtvAppAboutThree')}</p>
+              <img src={appStore} alt={t('appStoresAlt')} loading="lazy" className="mt-8 w-72 md:w-80" />
             </div>
-            <div className="w-full lg:w-1/2 mb-8 lg:mb-0">
-              <img src={mobil} alt="Mobile Wish TV" className="m-auto w-[15rem] lg:w-[20rem]" />
+            <div className="lg:col-span-2 flex justify-center">
+              <img src={mobile} alt="SH Player mobile app" loading="lazy" className="w-56 md:w-64 drop-shadow-[0_30px_60px_rgba(14,165,233,0.25)] animate-float" />
             </div>
           </div>
         </div>
-      </section>
-
-
-    </>
-  )
+      </div>
+    </section>
+  );
 }

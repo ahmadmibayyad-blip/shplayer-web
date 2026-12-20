@@ -1,100 +1,62 @@
-import React, { useEffect, useState } from 'react'
-import styles from './Faqs.module.css';
-import { Lang } from '../../lang.jsx';
-import { toast } from 'react-toastify';
+import React, { useEffect, useState } from 'react';
+import { useLang } from '../../hooks/useLang';
 
 export default function Faqs() {
+  const { t } = useLang();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [faqs, setFaqs] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const [activeIndex, setActiveIndex] = useState(null);
-  const [faqs, setIsFaqs] = useState([]);
-  const selectedLanguage = localStorage.getItem("lang") || 'en';
-  const langValue = Lang[selectedLanguage];
-  // Function to toggle the accordion
-  const toggleFAQ = (index) => {
-    if (activeIndex === index) {
-      setActiveIndex(null); // Close the currently open accordion
-    } else {
-      setActiveIndex(index); // Open the clicked accordion
-    }
-  };
-  //////////////////////START GET FAQS////////////////////////////////
-  const getFaqs = async () => {
-
-    try {
-      const response = await fetch(`https://shplayer.onrender.com/faq/get`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-
-        setIsFaqs(data.allFaq)
-        // console.log(data.footerContent.content);
-
-      } else {
-        switch (response.status) {
-          case 500:
-            console.log(data.message);
-            break;
-          default:
-            toast('An error occurred. Please try again.');
-        }
-      }
-
-    } catch (err) {
-      console.error("Error Saving Content:", err);
-    } finally {
-    }
-  };
   useEffect(() => {
-    getFaqs()
-  }, [])
-  ////////////////////////END GET FAQS//////////////////////////////// 
+    (async () => {
+      try {
+        const response = await fetch('https://shplayer.onrender.com/faq/get', { headers: { 'Content-Type': 'application/json' } });
+        const data = await response.json();
+        if (response.ok) setFaqs(data.allFaq || []);
+        else console.log(data.message);
+      } catch (err) {
+        console.error('Error loading FAQs:', err);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
 
   return (
+    <section id="faqs" className="scroll-mt-20 border-t border-white/[0.06] bg-ink-900/40 py-20 md:py-28">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        <div className="text-center">
+          <p className="eyebrow">{t('faqsEyebrow')}</p>
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-white md:text-4xl">{t('faqsTitle')}</h2>
+          <p className="mt-3 text-slate-400">{t('faqsSubtitle')}</p>
+        </div>
 
-
-
-
-    <>
-
-      <section className="bg-black py-16 px-4" id='faqs'>
-        <div className="max-w-4xl mx-auto">
-          <h1 className="text-3xl text-white text-center mb-8">{langValue['faqsTitle']}</h1>
-
-          <div className="space-y-4">
-            {faqs.map((faq, index) => (
-              <div key={index} className="">
-                <button
-                  onClick={() => toggleFAQ(index)}
-                  className={`w-full text-left p-4 rounded-lg flex justify-between items-center transition-colors ${activeIndex === index ? 'bg-gray-800 border border-primary' : 'bg-gray-900 border border-transparent'}`}
-                >
-                  <span className="text-white font-medium">{faq?.question}</span>
-                  <span className="text-gray-300">
-                    {activeIndex === index ? '-' : '+'}
+        <div className="mt-12 space-y-3">
+          {loading && [0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-white/[0.04]" />)}
+          {!loading && faqs.length === 0 && <p className="text-center text-slate-500">{t('faqsEmpty')}</p>}
+          {faqs.map((faq, index) => {
+            const open = activeIndex === index;
+            return (
+              <div key={faq?._id || index} className={`rounded-2xl ring-1 ring-inset transition-colors ${open ? 'bg-white/[0.05] ring-sky-400/30' : 'bg-white/[0.02] ring-white/[0.07] hover:bg-white/[0.04]'}`}>
+                <button type="button" onClick={() => setActiveIndex(open ? null : index)} aria-expanded={open}
+                  aria-controls={`faq-panel-${index}`} id={`faq-btn-${index}`}
+                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-start md:px-6 md:py-5">
+                  <span className="font-medium text-white">{faq?.question}</span>
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/5 transition-transform duration-300 ${open ? 'rotate-45 bg-sky-500/20 text-sky-300' : 'text-slate-400'}`}>
+                    <span className="icon-[mdi--plus] text-lg" />
                   </span>
                 </button>
-
-                <div className={`${activeIndex === index ? 'max-h-[800px] opacity-100 py-4' : 'max-h-0 opacity-0'} overflow-hidden transition-all duration-500`}>
-                  <div className="p-4 bg-gray-800 rounded-lg text-gray-200">
-                    {faq?.answer}
+                <div id={`faq-panel-${index}`} role="region" aria-labelledby={`faq-btn-${index}`}
+                  className={`grid transition-all duration-300 ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+                  <div className="overflow-hidden">
+                    <p className="px-5 pb-5 leading-relaxed text-slate-400 md:px-6">{faq?.answer}</p>
                   </div>
                 </div>
               </div>
-            ))}
-          </div>
+            );
+          })}
         </div>
-      </section>
-    </>
-
-
-
-
-
-
-  )
+      </div>
+    </section>
+  );
 }
