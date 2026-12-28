@@ -4,7 +4,7 @@ import { useLang } from '../../hooks/useLang';
 import { ErrorAlert, PageHeader, Spinner } from './ui.jsx';
 
 /** Shared, presentational form used by Add and Edit playlist pages. */
-export default function PlaylistForm({ title, subtitle, icon, values, onChange, onSubmit, error, loading, submitLabel }) {
+export default function PlaylistForm({ title, subtitle, icon, values, onChange, onSubmit, error, loading, submitLabel, passwordHint }) {
   const { t } = useLang();
   return (
     <div className="max-w-2xl">
@@ -46,6 +46,7 @@ export default function PlaylistForm({ title, subtitle, icon, values, onChange, 
               <label htmlFor="password" className="label">{t('Password')}</label>
               <input id="password" name="password" type="password" value={values.password} onChange={onChange}
                 className="input" placeholder={t('Enterpassword')} autoComplete="new-password" />
+              {passwordHint && <p className="mt-1.5 text-xs text-slate-500">{passwordHint}</p>}
             </div>
           )}
         </div>

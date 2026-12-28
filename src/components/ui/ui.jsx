@@ -95,3 +95,9 @@ export function formatMac(value) {
   const raw = value.replace(/[^a-zA-Z0-9]/g, '');
   return raw.match(/.{1,2}/g)?.join(':') || '';
 }
+
+/** True when a playlist is password-protected (accepts true / "true" / 1 from the API). */
+export function isPlaylistProtected(playlist) {
+  const v = playlist?.isProtected;
+  return v === true || v === 1 || v === 'true';
+}

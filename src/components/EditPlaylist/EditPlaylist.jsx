@@ -2,17 +2,20 @@ import React, { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useLang } from '../../hooks/useLang';
 import PlaylistForm from '../ui/PlaylistForm.jsx';
+import { isPlaylistProtected } from '../ui/ui.jsx';
 
 export default function EditPlaylist() {
   const { t } = useLang();
   const location = useLocation();
   const navigate = useNavigate();
-  const { playlist } = location.state || {};
+  const { playlist, password: verifiedPassword } = location.state || {};
   const [values, setValues] = useState({
-    name: playlist?.playlist_name || '',
+    name: playlist?.playlist_name || playlist?.name || '',
     url: playlist?.url || '',
-    isProtected: playlist?.isProtected || false,
-    password: '',
+    isProtected: isPlaylistProtected(playlist),
+    // The password the user just verified in the unlock dialog is kept, so saving
+    // a protected playlist doesn't fail with "password required".
+    password: verifiedPassword || '',
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -59,6 +62,7 @@ export default function EditPlaylist() {
 
   return (
     <PlaylistForm title={t('EditPlaylist')} subtitle={t('editPlaylistSubtitle')} icon="icon-[mdi--playlist-edit]"
-      values={values} onChange={onChange} onSubmit={handleUpdate} error={error} loading={loading} submitLabel={t('SaveChanges')} />
+      values={values} onChange={onChange} onSubmit={handleUpdate} error={error} loading={loading} submitLabel={t('SaveChanges')}
+      passwordHint={verifiedPassword ? t('keepPasswordHint') : undefined} />
   );
 }

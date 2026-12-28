@@ -106,6 +106,7 @@ export const Lang = {
     wishtvAboutone: "SH Player is the most advanced and user-friendly TV media player.",
     wishtvAboutTwo: "With SH Player, you will enjoy your favorite media on your smart TV.",
     // --- UI revamp strings ---
+    keepPasswordHint: "Your current password is filled in. Change it only if you want a new one.",
     available: "is available",
     errorMessageOne: "Playlist name is required",
     errorMessageTwo: "Playlist URL is required",
@@ -314,6 +315,7 @@ export const Lang = {
     EnterplaylistURL: "أدخل عنوان URL لقائمة التشغيل",
     Enterpassword: "ادخل كلمة المرور",
     // --- UI revamp strings ---
+    keepPasswordHint: "تم إدخال كلمة المرور الحالية. غيّرها فقط إذا أردت كلمة مرور جديدة.",
     heroEyebrow: "مشغل وسائط متميز لكل الشاشات",
     heroTitleA: "قوائم التشغيل الخاصة بك.",
     heroTitleB: "على كل شاشة.",

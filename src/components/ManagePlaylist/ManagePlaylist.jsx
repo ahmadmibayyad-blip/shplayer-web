@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useLang } from '../../hooks/useLang';
-import { Modal, PageHeader, Spinner, ErrorAlert } from '../ui/ui.jsx';
+import { Modal, PageHeader, Spinner, ErrorAlert, isPlaylistProtected } from '../ui/ui.jsx';
 
 const API = 'https://shplayer.onrender.com';
 const authHeaders = () => ({ 'Content-Type': 'application/json', authorization: `shM0${localStorage.getItem('authToken')}` });
@@ -44,7 +44,7 @@ export default function ManagePlaylist() {
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return playlists;
-    return playlists.filter((p) => nameOf(p).toLowerCase().includes(q) || (!p.isProtected && p.url?.toLowerCase().includes(q)));
+    return playlists.filter((p) => nameOf(p).toLowerCase().includes(q) || (!isPlaylistProtected(p) && p.url?.toLowerCase().includes(q)));
   }, [playlists, searchQuery]);
 
   const confirmDelete = async () => {
@@ -62,7 +62,7 @@ export default function ManagePlaylist() {
   };
 
   const handleEdit = (playlist) => {
-    if (playlist.isProtected) {
+    if (isPlaylistProtected(playlist)) {
       setPassword(''); setPasswordError(''); setUnlockTarget(playlist);
     } else {
       navigate(`editplaylist/${playlist._id}`, { state: { playlist } });
@@ -80,7 +80,9 @@ export default function ManagePlaylist() {
       const data = await response.json();
       if (response.ok) {
         toast.success(data.message, { theme: 'dark' });
-        const playlist = unlockTarget;
+        // If the API returns the unlocked playlist (e.g. with its URL), use those details too.
+        const unlocked = data.playlist || data.playList;
+        const playlist = unlocked && typeof unlocked === 'object' ? { ...unlockTarget, ...unlocked } : unlockTarget;
         setUnlockTarget(null);
         navigate(`editplaylist/${playlist._id}`, { state: { playlist, password } });
       } else {
@@ -146,16 +148,16 @@ export default function ManagePlaylist() {
           <ul className="divide-y divide-white/[0.05]">
             {filtered.map((playlist) => (
               <li key={playlist._id} className="group flex items-center gap-4 px-4 py-4 transition hover:bg-white/[0.02] sm:px-5">
-                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${playlist.isProtected ? 'bg-amber-500/10 ring-amber-400/20' : 'bg-sky-500/10 ring-sky-400/20'}`}>
-                  <span className={`${playlist.isProtected ? 'icon-[mdi--lock-outline] text-amber-300' : 'icon-[mdi--playlist-play] text-sky-300'} text-xl`} />
+                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${isPlaylistProtected(playlist) ? 'bg-amber-500/10 ring-amber-400/20' : 'bg-sky-500/10 ring-sky-400/20'}`}>
+                  <span className={`${isPlaylistProtected(playlist) ? 'icon-[mdi--lock-outline] text-amber-300' : 'icon-[mdi--playlist-play] text-sky-300'} text-xl`} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="truncate font-medium text-white">{nameOf(playlist)}</p>
-                    {playlist.isProtected && <span className="chip bg-amber-500/10 text-amber-300 ring-amber-400/20 py-0.5">{t('protectedLabel')}</span>}
+                    {isPlaylistProtected(playlist) && <span className="chip bg-amber-500/10 text-amber-300 ring-amber-400/20 py-0.5">{t('protectedLabel')}</span>}
                   </div>
                   <p className="mt-0.5 truncate font-mono text-xs text-slate-500" dir="ltr">
-                    {playlist.isProtected ? '••••••••••••••••' : playlist.url}
+                    {isPlaylistProtected(playlist) ? '••••••••••••••••' : playlist.url}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
