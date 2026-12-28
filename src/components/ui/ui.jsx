@@ -96,8 +96,17 @@ export function formatMac(value) {
   return raw.match(/.{1,2}/g)?.join(':') || '';
 }
 
-/** True when a playlist is password-protected (accepts true / "true" / 1 from the API). */
+/**
+ * True when a playlist is password-protected.
+ * The API's field naming is not consistent (it uses snake_case such as playlist_name),
+ * so every common spelling of the flag is accepted, as well as a stored password.
+ */
+const PROTECTED_KEYS = ['isProtected', 'is_protected', 'protected', 'isProtect', 'is_protect', 'isLocked', 'is_locked', 'locked', 'hasPassword', 'has_password'];
+const PASSWORD_KEYS = ['password', 'playlist_password', 'playlistPassword', 'pin'];
+const truthy = (v) => v === true || v === 1 || (typeof v === 'string' && ['true', '1', 'yes'].includes(v.trim().toLowerCase()));
+
 export function isPlaylistProtected(playlist) {
-  const v = playlist?.isProtected;
-  return v === true || v === 1 || v === 'true';
+  if (!playlist) return false;
+  if (PROTECTED_KEYS.some((k) => truthy(playlist[k]))) return true;
+  return PASSWORD_KEYS.some((k) => typeof playlist[k] === 'string' && playlist[k].trim() !== '');
 }
